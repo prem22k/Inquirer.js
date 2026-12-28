@@ -12,6 +12,7 @@ import {
 } from '@inquirer/core';
 import type { Theme, Status } from '@inquirer/core';
 import type { PartialDeep } from '@inquirer/type';
+import { stripVTControlCharacters } from 'node:util';
 
 type InputTheme = {
   validationFailureMode: 'keep' | 'clear';
@@ -23,12 +24,25 @@ const inputTheme: InputTheme = {
 
 type InputConfig = {
   message: string;
+  /**
+   * Value answered when the user submits an empty prompt. A styled default
+   * keeps its style in the hint; the checks and the answer read its visible
+   * characters, without the escape sequences.
+   */
   default?: string | undefined;
   prefill?: 'tab' | 'editable';
   required?: boolean;
   transformer?: (value: string, { isFinal }: { isFinal: boolean }) => string;
+  /**
+   * Called on submit with the answered value, escape sequences removed. Return
+   * a string to reject the answer with that message.
+   */
   validate?: (value: string) => boolean | string | Promise<string | boolean>;
   theme?: PartialDeep<Theme<InputTheme>>;
+  /**
+   * Regular expression the answered value, escape sequences removed, must
+   * match.
+   */
   pattern?: RegExp;
   patternError?: string;
 };
@@ -72,7 +86,9 @@ export default createPrompt<string, InputConfig>((config, done) => {
     }
 
     if (isEnterKey(key)) {
-      const answer = value || defaultValue;
+      // A styled default is display text: it is checked and answered on its
+      // visible characters, never on the escape sequences that style it.
+      const answer = stripVTControlCharacters(value || defaultValue);
       setStatus('loading');
 
       const isValid = await validate(answer);

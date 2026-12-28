@@ -871,6 +871,38 @@ describe('input prompt', () => {
     expect(getScreen()).toMatchInlineSnapshot(`"✔ Enter a number 123"`);
   });
 
+  it('keeps the style of a styled default in the hint and answers its text', async () => {
+    const styled = '\u001b[1mmy-slug\u001b[22m';
+    const { answer, events, getScreen } = await render(input, {
+      message: 'Slug',
+      default: styled,
+    });
+
+    expect(getScreen({ raw: true })).toContain(styled);
+
+    events.keypress('enter');
+    await expect(answer).resolves.toEqual('my-slug');
+    expect(getScreen()).toMatchInlineSnapshot(`"✔ Slug my-slug"`);
+  });
+
+  it.each(['tab', 'editable'] as const)(
+    'checks a styled default on its text (%s prefill)',
+    async (prefill) => {
+      const { answer, events } = await render(input, {
+        message: 'Slug',
+        default: '\u001b[1mmy-slug\u001b[22m',
+        prefill,
+        pattern: /^[a-z-]+$/,
+        validate: (value) => value === 'my-slug' || 'Must be my-slug',
+      });
+
+      if (prefill === 'tab') events.keypress('tab');
+      events.keypress('enter');
+
+      await expect(answer).resolves.toEqual('my-slug');
+    },
+  );
+
   // The displayed answer and readline's line must stay in sync: after any
   // handler rewrites the shown value, the next keystroke edits what is shown
   // — typing appends, Backspace removes one character.
