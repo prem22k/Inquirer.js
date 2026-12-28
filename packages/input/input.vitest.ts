@@ -903,6 +903,26 @@ describe('input prompt', () => {
     },
   );
 
+  it.each(['tab', 'editable'] as const)(
+    'prefills a styled default as editable text (%s prefill)',
+    async (prefill) => {
+      const { answer, events } = await render(input, {
+        message: 'Slug',
+        default: '\u001b[1mmy-slug\u001b[22m',
+        prefill,
+      });
+
+      if (prefill === 'tab') events.keypress('tab');
+      // One Backspace removes the last visible character, not a byte of the
+      // style that was holding it.
+      events.keypress('backspace');
+      events.type('1');
+      events.keypress('enter');
+
+      await expect(answer).resolves.toEqual('my-slu1');
+    },
+  );
+
   // The displayed answer and readline's line must stay in sync: after any
   // handler rewrites the shown value, the next keystroke edits what is shown
   // — typing appends, Backspace removes one character.

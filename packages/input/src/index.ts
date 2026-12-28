@@ -118,8 +118,12 @@ export default createPrompt<string, InputConfig>((config, done) => {
       if (!value && defaultValue !== '') {
         setDefaultValue('');
         rl.clearLine(0); // Remove the tab character.
-        rl.write(defaultValue);
-        setValue(defaultValue);
+        // The default can be styled for the hint; the editable buffer takes the
+        // text the user sees, so a Backspace or a keystroke edits characters
+        // instead of the escape sequences.
+        const plainDefault = stripVTControlCharacters(defaultValue);
+        rl.write(plainDefault);
+        setValue(plainDefault);
         setError(undefined);
       } else if (rl.line !== value) {
         // Undo just the tab readline inserted, keeping the cursor in place.
@@ -136,8 +140,9 @@ export default createPrompt<string, InputConfig>((config, done) => {
   useEffect((rl) => {
     if (prefill === 'editable' && defaultValue) {
       setDefaultValue('');
-      rl.write(defaultValue);
-      setValue(defaultValue);
+      const plainDefault = stripVTControlCharacters(defaultValue);
+      rl.write(plainDefault);
+      setValue(plainDefault);
     }
   }, []);
 
