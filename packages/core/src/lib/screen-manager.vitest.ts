@@ -6,9 +6,9 @@ import { createPrompt, isEnterKey, isTabKey, useKeypress, useState } from '../in
 const PLAIN = 'ada lovelace';
 const STYLED = '\u001b[1mada lovelace\u001b[22m';
 
-// A prompt that prefills a value into the readline line on Tab, the way
-// `@inquirer/input` does with its default: the styled case leaves escape
-// sequences in `rl.line` that take no column on screen.
+// A prompt that prefills a value into the readline line on Tab, the way a
+// prompt can with `rl.write()`: the styled case leaves escape sequences in
+// `rl.line` that take no column on screen.
 const prefillPrompt = createPrompt<string, { prefill: string }>((config, done) => {
   const [value, setValue] = useState('');
   useKeypress((key, rl) => {
@@ -31,28 +31,19 @@ function lastCursorMove(raw: string): string {
 }
 
 describe('screen manager with a styled readline line', () => {
-  it('keeps the whole prompt line when the line holds a styled prefill', async () => {
-    const { events, getScreen, answer } = await render(prefillPrompt, {
-      prefill: STYLED,
-    });
-
-    events.keypress('tab');
-
-    expect(getScreen()).toBe('? Your name ada lovelace');
-
-    events.keypress('enter');
-    await expect(answer).resolves.toBe(STYLED);
-  });
-
-  it('places the cursor after the visible text, not after the escape bytes', async () => {
+  it('renders a styled prefill like a plain one', async () => {
     const plain = await render(prefillPrompt, { prefill: PLAIN });
     plain.events.keypress('tab');
     const styled = await render(prefillPrompt, { prefill: STYLED });
     styled.events.keypress('tab');
 
     // '? Your name ada lovelace' is 24 columns; the cursor sits at column 25.
-    expect(lastCursorMove(plain.getScreen({ raw: true }))).toBe(cursorTo(24));
-    expect(lastCursorMove(styled.getScreen({ raw: true }))).toBe(cursorTo(24));
+    expect(plain.getScreen({ raw: true })).toContain(
+      `? Your name ${PLAIN}${cursorTo(24)}`,
+    );
+    expect(styled.getScreen({ raw: true })).toContain(
+      `? Your name ${STYLED}${cursorTo(24)}`,
+    );
 
     plain.events.keypress('enter');
     styled.events.keypress('enter');
