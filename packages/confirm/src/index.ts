@@ -173,7 +173,12 @@ export default createPrompt<boolean, ConfirmConfig>((config, done) => {
       setStatus('done');
       done(answer);
     } else if (isTabKey(key)) {
-      const answer = boolToString(!(getBooleanValue(value) ?? config.default !== false));
+      // The keyword can be styled for the answer display; the editable line
+      // takes the text the user sees, so a Backspace or a keystroke edits
+      // characters instead of the escape sequences.
+      const answer = stripVTControlCharacters(
+        boolToString(!(getBooleanValue(value) ?? config.default !== false)),
+      );
       rl.clearLine(0); // Remove the tab character.
       rl.write(answer);
       setValue(answer);

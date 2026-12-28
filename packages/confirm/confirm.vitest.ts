@@ -443,4 +443,26 @@ describe('confirm prompt', () => {
     await expect(answer).resolves.toEqual(false);
     expect(getScreen()).toMatchInlineSnapshot('"✔ Do you want to proceed? No"');
   });
+
+  it('keeps a styled tab-toggled keyword editable', async () => {
+    vi.stubEnv('FORCE_COLOR', '1');
+    const yes = styleText('green', 'Oui');
+    const no = styleText('red', 'Non');
+    const { answer, events, getScreen, getFullOutput } = await render(confirm, {
+      message: 'Continuer?',
+      theme: { keywords: { yes, no } },
+    });
+
+    events.keypress('tab');
+    expect(getScreen()).toContain('? Continuer? (O/n) Non');
+
+    // One Backspace removes the last visible letter, not a byte of the style
+    // that was holding it, so typing over the keyword reaches "oui".
+    for (const _ of 'Non') events.keypress('backspace');
+    events.type('oui');
+    events.keypress('enter');
+
+    await expect(answer).resolves.toEqual(true);
+    expect(await getFullOutput({ raw: true })).toContain(yes);
+  });
 });
